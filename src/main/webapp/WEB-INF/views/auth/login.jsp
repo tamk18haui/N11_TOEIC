@@ -47,7 +47,7 @@
           <div class="n11-reg-breadcrumb n11-reg-enter"><span class="n11-reg-dot-circle"></span> ĐĂNG NHẬP TÀI KHOẢN</div>
           <div class="n11-reg-heading"><h1 id="loginTitle">Chào mừng<br><span>bạn quay lại.</span></h1><p>Đăng nhập để tiếp tục lộ trình học tập của bạn.</p></div>
           <div class="n11-reg-form-highlights n11-reg-enter"><span><i>✓</i> Luyện thi TOEIC</span><span><i>✓</i> Lộ trình cá nhân</span><span><i>✓</i> Theo dõi tiến độ</span></div>
-          <c:if test="${param.reset != null}"><div class="n11-reg-alert n11-reg-alert-success" role="status">Mật khẩu đã được đặt lại. Hãy đăng nhập bằng mật khẩu mới.</div></c:if>
+          <c:if test="${param.reset != null or param.passwordChanged != null}"><div class="n11-reg-alert n11-reg-alert-success" role="status">Mật khẩu đã được cập nhật. Hãy đăng nhập bằng mật khẩu mới.</div></c:if>
 <c:if test="${param.error != null}"><div class="n11-reg-alert n11-reg-alert-error" role="alert">Email hoặc mật khẩu không đúng, hoặc tài khoản đã bị khóa.</div></c:if>
           <form id="n11LoginForm" method="post" action="${pageContext.request.contextPath}/login" autocomplete="on">
             <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">

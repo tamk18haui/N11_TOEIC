@@ -223,11 +223,12 @@ public class ExamStudentDao {
 
     public List<Map<String,Object>> history(long userId) {
         return jdbc.queryForList("""
-            SELECT a.id,p.title,p.exam_type AS examType,a.status,
+            SELECT a.id,a.exam_paper_id AS examPaperId,p.title,p.exam_type AS examType,a.status,
                    a.started_at AS startedAt,a.submitted_at AS submittedAt,
                    a.listening_correct AS listeningCorrect,a.reading_correct AS readingCorrect,
                    a.listening_scaled AS listeningScaled,a.reading_scaled AS readingScaled,
                    a.total_scaled AS totalScaled,
+                   (SELECT COUNT(*) FROM exam_paper_questions x WHERE x.exam_paper_id=p.id) AS totalQuestions,
                    TIMESTAMPDIFF(SECOND,NOW(),DATE_ADD(a.started_at,INTERVAL p.duration_minutes MINUTE)) AS remainingSeconds
             FROM exam_attempts a JOIN exam_papers p ON p.id=a.exam_paper_id
             WHERE a.user_id=? ORDER BY a.id DESC LIMIT 100

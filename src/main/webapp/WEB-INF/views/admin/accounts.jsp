@@ -86,19 +86,71 @@
 
      <%-- KHU VỰC 6: Phân trang; giữ lại bộ lọc khi chuyển trang. --%>
      <c:if test="${accountPage.pages gt 1}">
-      <nav data-n11-src="admin/accounts.jsp|76" class="account-pagination" aria-label="Phân trang tài khoản">
-       <c:url var="prevPage" value="/admin/accounts"><c:param name="q" value="${q}" /><c:param name="role" value="${roleFilter}" /><c:param name="status" value="${statusFilter}" /><c:param name="page" value="${accountPage.page - 1}" /></c:url>
-       <c:url var="nextPage" value="/admin/accounts"><c:param name="q" value="${q}" /><c:param name="role" value="${roleFilter}" /><c:param name="status" value="${statusFilter}" /><c:param name="page" value="${accountPage.page + 1}" /></c:url>
-       <c:if test="${accountPage.hasPrevious}"><a data-n11-src="admin/accounts.jsp|77" class="btn btn-soft btn-sm" href="<c:out value='${prevPage}' />">Trang trước</a></c:if>
-       <span data-n11-src="admin/accounts.jsp|78" class="small-meta">Trang <c:out value="${accountPage.page}" /> / <c:out value="${accountPage.pages}" /></span>
-       <c:if test="${accountPage.hasNext}"><a data-n11-src="admin/accounts.jsp|79" class="btn btn-soft btn-sm" href="<c:out value='${nextPage}' />">Trang sau</a></c:if>
-      </nav>
+      <nav class="account-pagination d-flex flex-wrap align-items-center justify-content-center gap-2" aria-label="Phân trang tài khoản">
+
+    <c:url var="prevPage" value="/admin/accounts">
+        <c:param name="q" value="${q}"/>
+        <c:param name="role" value="${roleFilter}"/>
+        <c:param name="status" value="${statusFilter}"/>
+        <c:param name="page" value="${accountPage.page - 1}"/>
+    </c:url>
+
+    <c:url var="nextPage" value="/admin/accounts">
+        <c:param name="q" value="${q}"/>
+        <c:param name="role" value="${roleFilter}"/>
+        <c:param name="status" value="${statusFilter}"/>
+        <c:param name="page" value="${accountPage.page + 1}"/>
+    </c:url>
+
+    <c:choose>
+        <c:when test="${accountPage.hasPrevious}">
+            <a class="btn btn-soft" href="<c:out value='${prevPage}'/>">&lt;</a>
+        </c:when>
+        <c:otherwise>
+            <button class="btn btn-soft" disabled>&lt;</button>
+        </c:otherwise>
+    </c:choose>
+
+    <span class="small-meta mx-2">
+        Trang ${accountPage.page} / ${accountPage.pages}
+    </span>
+
+    <c:choose>
+        <c:when test="${accountPage.hasNext}">
+            <a class="btn btn-soft" href="<c:out value='${nextPage}'/>">&gt;</a>
+        </c:when>
+        <c:otherwise>
+            <button class="btn btn-soft" disabled>&gt;</button>
+        </c:otherwise>
+    </c:choose>
+
+    <form method="get"
+          action="${pageContext.request.contextPath}/admin/accounts"
+          class="d-flex align-items-center gap-2 ms-3">
+
+        <input type="hidden" name="q" value="<c:out value='${q}'/>"/>
+        <input type="hidden" name="role" value="<c:out value='${roleFilter}'/>"/>
+        <input type="hidden" name="status" value="<c:out value='${statusFilter}'/>"/>
+
+        <input type="number"
+               name="page"
+               min="1"
+               max="${accountPage.pages}"
+               value="${accountPage.page}"
+               class="form-control"
+               style="width:75px"
+               aria-label="Số trang muốn đến"
+               required/>
+
+        <button type="submit" class="btn btn-primary">Đi đến</button>
+    </form>
+</nav>
      </c:if>
     </div>
    </div>
   </div>
  </div>
 </main>
-<script defer src="${pageContext.request.contextPath}/assets/js/admin-accounts.js"></script>
+<script defer src="${pageContext.request.contextPath}/assets/js/admin-accounts.js?v=completion1"></script>
 
 <%@ include file="../fragments/scripts.jspf" %>

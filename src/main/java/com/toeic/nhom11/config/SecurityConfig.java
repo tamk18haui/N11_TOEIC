@@ -23,7 +23,7 @@ public class SecurityConfig {
             .stream().findFirst().orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tài khoản"));
     }
 
-    @Bean SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    @Bean SecurityFilterChain securityFilterChain(HttpSecurity http, JdbcTemplate jdbc) throws Exception {
         var requestCache = new HttpSessionRequestCache();
         return http.authorizeHttpRequests(auth -> auth
             .requestMatchers("/", "/login", "/register", "/forgot-password", "/reset-password",
@@ -39,7 +39,7 @@ public class SecurityConfig {
                 "/reading", "/reading/", "/reading/part5", "/reading/part6", "/reading/part7",
                 "/exams", "/exams/").permitAll()
             .requestMatchers("/grammar/**", "/vocabulary/**", "/listening/**", "/reading/**",
-                "/exams/**", "/speaking/**", "/roadmap/**", "/progress/**", "/profile").authenticated()
+                "/exams/**", "/speaking/**", "/roadmap/**", "/progress/**", "/profile", "/profile/**", "/history").authenticated()
             .anyRequest().permitAll())
             .requestCache(cache -> cache.requestCache(requestCache))
             .formLogin(login -> login.loginPage("/login").usernameParameter("email")
@@ -69,6 +69,7 @@ public class SecurityConfig {
                     }
                     response.sendRedirect(request.getContextPath() + destination);
                 }).failureUrl("/login?error").permitAll())
+            .addFilterBefore(new LiveAccountFilter(jdbc), org.springframework.security.web.access.intercept.AuthorizationFilter.class)
             .logout(logout -> logout.logoutSuccessUrl("/grammar"))
             .build();
     }

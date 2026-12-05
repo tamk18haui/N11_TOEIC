@@ -27,7 +27,7 @@ public class UiPageController {
 
 
     @GetMapping("/exams/sample")
-    public String sampleExam(Model model) { return page(model, "exams/sample", "exams", "Đề thi mẫu"); }
+    public String sampleExam(Model model) { return "redirect:/exams"; }
 
 
 
@@ -37,7 +37,6 @@ public class UiPageController {
     @GetMapping("/register")
     public String register(Model model) { return page(model, "auth/register", "register", "Đăng ký"); }
 
-    @GetMapping("/profile")
-    public String profile(Model model) { return page(model, "account/profile", "profile", "Hồ sơ cá nhân"); }
+    // ProfileController now handles the real account profile.
 
 }

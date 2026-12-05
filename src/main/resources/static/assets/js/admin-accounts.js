@@ -36,6 +36,7 @@
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.message || `Không thể cập nhật (HTTP ${response.status}).`);
+        if (response.redirected || !['ACTIVE','LOCKED'].includes(payload.status)) throw new Error('Phiên đăng nhập đã hết hoặc phản hồi không hợp lệ. Vui lòng tải lại trang.');
         const locked = payload.status === 'LOCKED';
         const badge = row?.querySelector('.badge-status');
         if (badge) {
@@ -53,6 +54,8 @@
           if (Number.isFinite(previous)) lockedCounter.textContent = String(Math.max(0,previous + (locked ? 1 : -1)));
         }
         announce(payload.message || 'Đã cập nhật trạng thái tài khoản.');
+        const filter = document.getElementById('statusFilter')?.value;
+        if (['ACTIVE','LOCKED'].includes(filter) && filter !== payload.status) window.location.reload();
       } catch (err) {
         button.textContent = oldLabel;
         announce(err.message || 'Không thể kết nối máy chủ.',true);

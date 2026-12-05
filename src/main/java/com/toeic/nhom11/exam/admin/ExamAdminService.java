@@ -136,5 +136,37 @@ public class ExamAdminService {
     public String scaleText(long id,String skill){return String.join("\n",db.query("SELECT raw_correct,scaled_score FROM exam_score_scales WHERE exam_paper_id=? AND skill=? ORDER BY raw_correct",(rs,i)->rs.getInt(1)+"="+rs.getInt(2),id,skill));}
     static Map<Integer,Integer> parseScale(String raw){var out=new TreeMap<Integer,Integer>();if(raw==null||raw.isBlank())return out;if(raw.length()>3000)throw new IllegalArgumentException("Bảng điểm quá dài.");for(String line:raw.strip().split("\\R")){if(line.isBlank())continue;if(!line.strip().matches("[0-9]{1,3}\\s*=\\s*[0-9]{1,3}"))throw new IllegalArgumentException("Bảng điểm: mỗi dòng dạng số câu đúng=điểm.");var s=line.split("=");int k=Integer.parseInt(s[0].strip()),v=Integer.parseInt(s[1].strip());if(k>100||v<5||v>495||v%5!=0||out.putIfAbsent(k,v)!=null)throw new IllegalArgumentException("Bảng điểm không hợp lệ hoặc trùng số câu đúng.");}if(out.size()!=101||out.firstKey()!=0||out.lastKey()!=100)throw new IllegalArgumentException("Cần đủ 101 dòng, từ 0 đến 100 câu đúng.");int last=0;for(int v:out.values()){if(v<last)throw new IllegalArgumentException("Điểm quy đổi phải không giảm.");last=v;}return out;}
     @Transactional(isolation=Isolation.READ_COMMITTED)
-    public void scales(long id,String listening,String reading){var e=editable(id);lockBank();if(!"LR_FULL".equals(e.get("exam_type")))throw new IllegalArgumentException("Bảng quy đổi này dành cho Full Test.");var l=parseScale(listening);var r=parseScale(reading);if(l.isEmpty()!=r.isEmpty())throw new IllegalArgumentException("Nhập cả hai bảng hoặc để trống cả hai để xóa.");if(!l.isEmpty())validatePublish(id,e);clearScales(id);for(var s:Map.of("LISTENING",l,"READING",r).entrySet())for(var row:s.getValue().entrySet())db.update("INSERT INTO exam_score_scales(exam_paper_id,skill,raw_correct,scaled_score) VALUES(?,?,?,?)",id,s.getKey(),row.getKey(),row.getValue());}
+    public void scales(long id,String listening,String reading){
+        lockPaper(id); var e=paper(id); lockBank();
+        if(!"LR_FULL".equals(e.get("exam_type")))throw new IllegalArgumentException("Bảng quy đổi này dành cho Full Test.");
+        var l=parseScale(listening); var r=parseScale(reading);
+        if(l.isEmpty()!=r.isEmpty())throw new IllegalArgumentException("Nhập cả hai bảng hoặc để trống cả hai để xóa.");
+        boolean draft=!yes(e.get("is_published"))&&n(e.get("attempt_count"))==0;
+        if(!draft&&l.isEmpty())throw new IllegalArgumentException("Không xóa bảng điểm của đề đã công bố hoặc có lượt thi.");
+        if(!l.isEmpty()){
+            if(draft)validatePublish(id,e);
+            for(var d:distribution(id))if(n(d.get("count"))!=n(d.get("target")))throw new IllegalArgumentException("Full Test chưa đủ số câu chuẩn.");
+            if(n(e.get("duration_minutes"))!=120)throw new IllegalArgumentException("Full Test cần 120 phút.");
+        }
+        var values=Map.of("LISTENING",l,"READING",r);
+        if(draft)clearScales(id);
+        else for(var old:db.queryForList("SELECT skill,raw_correct,scaled_score FROM exam_score_scales WHERE exam_paper_id=?",id)){
+            var v=values.get(old.get("skill").toString());
+            if(v==null||!Objects.equals(v.get(((Number)old.get("raw_correct")).intValue()),((Number)old.get("scaled_score")).intValue()))
+                throw new IllegalArgumentException("Không thay đổi mốc điểm đã lưu của đề đang sử dụng.");
+        }
+        for(var s:values.entrySet())for(var row:s.getValue().entrySet()){
+            if(count("SELECT COUNT(*) FROM exam_score_scales WHERE exam_paper_id=? AND skill=? AND raw_correct=?",id,s.getKey(),row.getKey())==0)
+                db.update("INSERT INTO exam_score_scales(exam_paper_id,skill,raw_correct,scaled_score) VALUES(?,?,?,?)",id,s.getKey(),row.getKey(),row.getValue());
+        }
+        if(!l.isEmpty()){
+            db.update("""
+                UPDATE exam_attempts a
+                JOIN exam_score_scales l ON l.exam_paper_id=a.exam_paper_id AND l.skill='LISTENING' AND l.raw_correct=a.listening_correct
+                JOIN exam_score_scales r ON r.exam_paper_id=a.exam_paper_id AND r.skill='READING' AND r.raw_correct=a.reading_correct
+                SET a.listening_scaled=l.scaled_score, a.reading_scaled=r.scaled_score, a.total_scaled=l.scaled_score+r.scaled_score
+                WHERE a.exam_paper_id=? AND a.status IN ('SUBMITTED','EXPIRED') AND a.total_scaled IS NULL
+                """,id);
+        }
+    }
 }

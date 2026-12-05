@@ -410,7 +410,7 @@ public class ExamStudentService {
             .filter(q->!needsReview || !Boolean.TRUE.equals(q.get("correct"))).toList());
         result.put("totalQuestions",questions.size());
         result.put("answeredCount",answeredCount(attemptId));
-        result.put("hasScaledScore",a.get("totalScaled")!=null);
+        addDisplayScore(result, questions.size());
         result.put("parts",partCounts.entrySet().stream().map(entry -> {
             int part=entry.getKey();
             int[] count=entry.getValue();
@@ -418,6 +418,28 @@ public class ExamStudentService {
                 "practiceUrl",part<=4?"/listening?part="+part:"/reading/part"+part);
         }).toList());
         return result;
+    }
+
+    private static int scoreInt(Object v){return v instanceof Number n?n.intValue():0;}
+    // Re-read the actual scale if it was supplied after this attempt completed.
+    private void addDisplayScore(Map<String,Object> row,int total){
+        if ("IN_PROGRESS".equals(row.get("status"))) return;
+        int l=scoreInt(row.get("listeningCorrect")), r=scoreInt(row.get("readingCorrect"));
+        row.put("rawCorrect",l+r);
+        row.put("accuracyPercent",total>0?Math.round(1000.0*(l+r)/total)/10.0:0.0);
+        boolean full="LR_FULL".equals(row.get("examType")) && total==200;
+        row.put("fullScore",full);
+        if(full && row.get("totalScaled")==null && row.get("examPaperId") instanceof Number paper){
+            Integer ls=dao.scaledScore(paper.longValue(),"LISTENING",l);
+            Integer rs=dao.scaledScore(paper.longValue(),"READING",r);
+            if(ls!=null && rs!=null){row.put("listeningScaled",ls);row.put("readingScaled",rs);row.put("totalScaled",ls+rs);}
+        }
+        row.put("hasScaledScore",full && row.get("totalScaled")!=null);
+        if (full && row.get("totalScaled")==null) {
+            row.put("estimatedListening",ExamDisplayScore.estimate(l));
+            row.put("estimatedReading",ExamDisplayScore.estimate(r));
+            row.put("estimatedTotal",ExamDisplayScore.estimate(l)+ExamDisplayScore.estimate(r));
+        }
     }
 
     @Transactional
@@ -432,6 +454,7 @@ public class ExamStudentService {
                 updated=true;
             }
         }
-        return updated ? dao.history(uid) : rows;
+        List<Map<String,Object>> history=updated ? dao.history(uid) : rows;
+        return history.stream().map(row->{var copy=new LinkedHashMap<String,Object>(row);addDisplayScore(copy,scoreInt(copy.get("totalQuestions")));return (Map<String,Object>)copy;}).toList();
     }
 }

@@ -102,3 +102,8 @@ target/
 /application-local.yaml
 /application-local.properties
 /.env
+
+# Local patch backups
+.backup-*/
+*.backup
+*.backup-*

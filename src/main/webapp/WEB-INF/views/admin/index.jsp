@@ -52,6 +52,20 @@
 </div>
 
 <%-- Danh sách phân hệ quản trị; các thẻ dẫn đến trang tương ứng. --%>
+
+<%-- N11_REPORT_V3 --%>
+<section class="panel-card mb-4" aria-label="Thống kê và xuất báo cáo">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div><h2 class="account-section-title mb-1">Thống kê và báo cáo</h2><p class="small-meta mb-0">Tổng quan học viên, học liệu và kết quả học tập.</p></div>
+    <a class="btn btn-soft" href="${pageContext.request.contextPath}/admin/progress">Xem thống kê chi tiết</a>
+  </div>
+  <form method="get" action="${pageContext.request.contextPath}/admin/reports/pdf" class="d-flex align-items-center flex-wrap gap-2">
+    <label for="n11ReportDays" class="form-label mb-0">Thời gian</label>
+    <select id="n11ReportDays" name="days" class="form-select" style="width:auto"><option value="0">Tất cả</option><option value="7">7 ngày gần nhất</option><option value="30">30 ngày gần nhất</option></select>
+    <button type="submit" class="btn btn-primary">Xuất PDF</button>
+    <button type="submit" class="btn btn-outline-success" formaction="${pageContext.request.contextPath}/admin/reports/xlsx">Xuất Excel</button>
+  </form>
+</section>
 <div data-n11-src="admin/index.jsp|52" class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
  <h2 data-n11-src="admin/index.jsp|53" class="account-section-title mb-0">Quản lý chức năng TOEIC</h2>
  <span data-n11-src="admin/index.jsp|54" class="small-meta">Các phân hệ quản trị</span>
